@@ -238,6 +238,10 @@ export function parseIniConfig(text) {
       case 'remove_old_emoji':
         config.options.remove_old_emoji = parseBool(val, undefined)
         break
+      case 'support-x25519mlkem768':
+      case 'support_x25519mlkem768':
+        config.options['support-x25519mlkem768'] = parseBool(val, undefined)
+        break
       default:
         break
     }
@@ -362,6 +366,7 @@ export function parseStructuredTemplate(doc, format = 'yaml') {
       sort: opts.sort,
       fdn: opts.fdn,
       append_type: opts.append_type,
+      'support-x25519mlkem768': opts['support-x25519mlkem768'] ?? opts.support_x25519mlkem768,
     },
   }
 }

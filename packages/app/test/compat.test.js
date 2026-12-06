@@ -296,3 +296,23 @@ test('convertSubscription end-to-end preserves upstream headers, handles filenam
   assert.equal(parseSubQueryParams({ filename: '123', udp: 'true' }).filename, '123')
   assert.equal(decodeUrlSafeBase64('aGVsbG8'), 'hello')
 })
+
+test('processProxies injects support-x25519mlkem768 only onto REALITY nodes when enabled', () => {
+  const tpl = parseProfileConfigContent(`
+options:
+  support-x25519mlkem768: true
+`, 'mlkem.yaml')
+
+  const result = processProxies(
+    [
+      { name: 'R1', type: 'vless', server: '1.1.1.1', port: 443, 'reality-opts': { 'public-key': 'abc' } },
+      { name: 'S1', type: 'ss', server: '2.2.2.2', port: 8388 },
+    ],
+    {},
+    tpl
+  )
+
+  assert.equal(result[0]['reality-opts']['support-x25519mlkem768'], true)
+  assert.equal(result[0]['reality-opts']['public-key'], 'abc')
+  assert.equal(result[1]['reality-opts'], undefined)
+})

@@ -105,6 +105,7 @@ services:
 - `list`：`true` / `false`，只输出节点列表，不组装规则与策略组。
 - `expand`：`true` / `false`，Clash/Mihomo 下 `false` 生成 `rule-providers`（推荐），`true` 展开全部规则行。
 - `udp` / `tfo` / `scv` / `tls13`：`true` / `false`，覆盖节点传输属性（`scv` 映射为 `skip-cert-verify`）。
+- `support-x25519mlkem768`：`true` / `false`，为所有含 `reality-opts` 的 REALITY 节点注入 `reality-opts.support-x25519mlkem768`（也可直接写在 YAML/JSON 模板 `options:` 或 `.ini` 的 `[custom]` 段中）。
 - `filename`：设置下载文件名响应头 `Content-Disposition`。
 - `interval`：覆盖 `Profile-Update-Interval` 响应头（小时）。
 - `ua`：覆盖服务端拉取上游订阅时使用的 `User-Agent`（默认 `clash-verge/v2.0.0`）。
@@ -134,6 +135,8 @@ options:
   emoji: true
   udp: true
   scv: true
+  # 可选：为所有 REALITY 节点开启 Mihomo 的 X25519MLKEM768（注入到每个节点的 reality-opts 下）
+  # support-x25519mlkem768: true
   exclude:
     - "(?i)官网|剩余流量|过期|重置"
   rename:

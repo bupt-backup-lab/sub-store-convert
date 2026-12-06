@@ -254,6 +254,12 @@ export function processProxies(proxyList, queryOpts = {}, profileConfig = null) 
     tls13: queryOpts.tls13 ?? cfgOpts.tls13,
   })
 
+  const supportMlkem768 =
+    queryOpts['support-x25519mlkem768'] ??
+    queryOpts.support_x25519mlkem768 ??
+    cfgOpts['support-x25519mlkem768'] ??
+    cfgOpts.support_x25519mlkem768
+
   let result = proxyList
     .filter(proxy => (!fdn ? true : isValidProxy(proxy)))
     .filter(proxy => {
@@ -276,11 +282,18 @@ export function processProxies(proxyList, queryOpts = {}, profileConfig = null) 
           nextName = `[${label}] ${nextName}`
         }
       }
-      return {
+      const nextProxy = {
         ...proxy,
         ...nodeOverrides,
         name: nextName,
       }
+      if (typeof supportMlkem768 === 'boolean' && proxy['reality-opts'] && typeof proxy['reality-opts'] === 'object') {
+        nextProxy['reality-opts'] = {
+          ...proxy['reality-opts'],
+          'support-x25519mlkem768': supportMlkem768,
+        }
+      }
+      return nextProxy
     })
 
   if (sort) {

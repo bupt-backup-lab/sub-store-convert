@@ -28,6 +28,8 @@ const BOOLEAN_QUERY_KEYS = new Set([
   'append_type',
   'tls13',
   'new_name',
+  'support-x25519mlkem768',
+  'support_x25519mlkem768',
   'prettyYaml',
   'pretty-yaml',
 ])
