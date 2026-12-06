@@ -149,7 +149,7 @@ overwrite_original_rules=true
     throw new Error(`Unexpected fetch: ${url}`)
   }
 
-  const providerYaml = await assembleClashConfig({
+  const providerRes = await assembleClashConfig({
     producer,
     proxies,
     targetInfo: { target: 'mihomo' },
@@ -157,12 +157,13 @@ overwrite_original_rules=true
     queryOpts: { expand: false },
     fetchImpl,
   })
-  const providerDoc = parseYaml(providerYaml)
+  const providerDoc = parseYaml(providerRes.content)
+  assert.equal(providerRes.producedCount, 1)
   assert.ok(providerDoc['rule-providers'])
   assert.ok(providerDoc.rules.some(r => r.startsWith('RULE-SET,')))
   assert.equal(providerDoc.rules.at(-1), 'MATCH,🚀 节点选择')
 
-  const expandedYaml = await assembleClashConfig({
+  const expandedRes = await assembleClashConfig({
     producer,
     proxies,
     targetInfo: { target: 'mihomo' },
@@ -170,14 +171,14 @@ overwrite_original_rules=true
     queryOpts: { expand: true },
     fetchImpl,
   })
-  const expandedDoc = parseYaml(expandedYaml)
+  const expandedDoc = parseYaml(expandedRes.content)
   assert.equal(expandedDoc['rule-providers'], undefined)
   assert.ok(expandedDoc.rules.includes('DOMAIN-SUFFIX,baidu.com,DIRECT'))
   assert.ok(expandedDoc.rules.includes('DOMAIN,qq.com,DIRECT'))
   assert.equal(expandedDoc.rules.at(-1), 'MATCH,🚀 节点选择')
 })
 
-test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_set, and route rules', async () => {
+test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_set, and sing-box 1.12+ route/dns', async () => {
   const producer = {
     produce: () => [
       { type: 'vless', tag: 'HK 1', server: '1.1.1.1', server_port: 443 },
@@ -195,13 +196,16 @@ test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_se
     ],
   }), 'sb.json')
 
-  const output = await assembleSingboxConfig({
+  const res = await assembleSingboxConfig({
     producer,
     proxies: [{ name: 'HK 1' }, { name: 'WG 1' }],
     profileConfig,
     queryOpts: {},
   })
-  const doc = JSON.parse(output)
+  assert.equal(res.producedCount, 2)
+  const doc = JSON.parse(res.content)
+  assert.equal(doc.dns.servers[0].type, 'https')
+  assert.equal(doc.route.default_domain_resolver, 'dns_direct')
   assert.equal(doc.endpoints.length, 1)
   assert.equal(doc.endpoints[0].tag, 'WG 1')
   assert.ok(doc.outbounds.some(o => o.type === 'selector' && o.tag === 'PROXY' && o.outbounds.includes('WG 1')))
@@ -281,6 +285,9 @@ test('convertSubscription end-to-end preserves upstream headers, handles filenam
 
   assert.equal(res.headers['Subscription-Userinfo'], 'upload=1; download=2; total=100; expire=999999')
   assert.equal(res.headers['Profile-Update-Interval'], '12')
+  assert.equal(res.headers['X-Sub-Parsed-Count'], '2')
+  assert.equal(res.headers['X-Sub-Filtered-Count'], '1')
+  assert.equal(res.headers['X-Sub-Produced-Count'], '1')
   assert.match(res.headers['Content-Disposition'], /filename\*=UTF-8''%E6%88%91%E7%9A%84%E8%AE%A2%E9%98%85/)
   assert.match(res.content, /🇭🇰 HK 01/)
   assert.doesNotMatch(res.content, /US 01/)

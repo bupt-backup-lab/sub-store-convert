@@ -28,6 +28,9 @@ export function createApp(options = {}) {
         'Subscription-Userinfo',
         'Profile-Update-Interval',
         'Profile-Web-Page-Url',
+        'X-Sub-Parsed-Count',
+        'X-Sub-Filtered-Count',
+        'X-Sub-Produced-Count',
       ],
     })
   )

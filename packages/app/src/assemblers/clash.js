@@ -149,5 +149,8 @@ export async function assembleClashConfig({
     baseDoc.rules = [`MATCH,${defaultGroup}`]
   }
 
-  return stringifyYaml(baseDoc)
+  return {
+    content: stringifyYaml(baseDoc),
+    producedCount: producedProxies.length,
+  }
 }

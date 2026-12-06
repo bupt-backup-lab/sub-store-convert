@@ -145,10 +145,15 @@ export async function convertSubscription(rawQuery, context = {}) {
     (!profileConfig && ['surge', 'loon', 'surfboard', 'qx', 'egern'].includes(targetInfo.kind))
 
   let content
+  let producedCount = processedProxies.length
   if (isNodeList) {
+    if (producer.type === 'ALL') {
+      const internalList = producer.produce(processedProxies, 'internal')
+      if (Array.isArray(internalList)) producedCount = internalList.length
+    }
     content = core.produceOutput(producer, processedProxies)
   } else if (targetInfo.kind === 'clash') {
-    content = await assembleClashConfig({
+    const assembled = await assembleClashConfig({
       producer,
       proxies: processedProxies,
       targetInfo,
@@ -156,14 +161,18 @@ export async function convertSubscription(rawQuery, context = {}) {
       queryOpts: effectiveQuery,
       fetchImpl,
     })
+    content = assembled.content
+    producedCount = assembled.producedCount
   } else if (targetInfo.kind === 'singbox') {
-    content = await assembleSingboxConfig({
+    const assembled = await assembleSingboxConfig({
       producer,
       proxies: processedProxies,
       profileConfig,
       queryOpts: effectiveQuery,
       fetchImpl,
     })
+    content = assembled.content
+    producedCount = assembled.producedCount
   } else {
     content = await assembleIniClientConfig({
       producer,
@@ -176,7 +185,18 @@ export async function convertSubscription(rawQuery, context = {}) {
     })
   }
 
-  const headers = {}
+  if (producedCount === 0) {
+    const htmlHit = fetchedSources.some(s => /^\s*<!doctype\s+html/i.test(s.raw) || /<html/i.test(s.raw.slice(0, 200)))
+    console.warn(
+      `[sub-store-convert] Empty proxies output: target=${targetInfo.target}, parsed=${parsedProxies.length}, filtered=${processedProxies.length}, produced=${producedCount}, htmlUpstream=${htmlHit}`
+    )
+  }
+
+  const headers = {
+    'X-Sub-Parsed-Count': String(parsedProxies.length),
+    'X-Sub-Filtered-Count': String(processedProxies.length),
+    'X-Sub-Produced-Count': String(producedCount),
+  }
   const userinfo = fetchedSources.map(s => s.headers['subscription-userinfo']).find(Boolean)
   if (userinfo) headers['Subscription-Userinfo'] = userinfo
 
@@ -198,6 +218,6 @@ export async function convertSubscription(rawQuery, context = {}) {
     contentType: resolveContentType(targetInfo, isNodeList),
     headers,
     target: targetInfo,
-    proxyCount: processedProxies.length,
+    proxyCount: producedCount,
   }
 }

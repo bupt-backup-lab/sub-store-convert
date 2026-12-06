@@ -63,9 +63,9 @@ export async function fetchSubscriptionSource(sourceUrl, options = {}, fetchImpl
     fetchImpl
   )
 
-  const raw = await response.text()
+  const raw = (await response.text()).replace(/^\uFEFF/, '')
   const headers = {}
-  for (const key of ['subscription-userinfo', 'profile-update-interval', 'content-disposition', 'profile-web-page-url']) {
+  for (const key of ['content-type', 'subscription-userinfo', 'profile-update-interval', 'content-disposition', 'profile-web-page-url']) {
     const val = response.headers.get(key)
     if (val) headers[key] = val
   }

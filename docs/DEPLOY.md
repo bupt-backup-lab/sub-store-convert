@@ -7,11 +7,12 @@
 ## 一、分支特性与自动更新机制
 
 1. **替代 `subconverter` 的核心能力**
-   - 保留 Sub-Store 原生强项：支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、ShadowTLS、WireGuard 等现代协议。
-   - 支持主流客户端完整配置组装：**Clash / Mihomo (Clash.Meta) / Stash / sing-box / Surge / Loon / QuantumultX / Shadowrocket / Surfboard / Egern**，以及纯节点导出（`v2ray` / `uri` / `json` / `list=true`）。
+   - 保留 Sub-Store 原生强项（当前核心同步自 Sub-Store `2.44.40`）：支持 VLESS Reality、Hysteria2、TUIC v5、AnyTLS、ShadowTLS、WireGuard、Tailscale、Naive 等现代协议。
+   - 支持主流客户端完整配置组装：**Mihomo (Clash.Meta) / Clash / Stash / sing-box（1.12+ 规范） / Surge / Loon / QuantumultX / Shadowrocket / Surfboard / Egern**，以及纯节点导出（`v2ray` / `uri` / `json` / `list=true`）。
+   - **sing-box 1.12+ 规范对齐**：内置默认模板采用新版类型化 `dns.servers`（`type: "https"` / `type: "udp"`）与 `route.default_domain_resolver`（不使用已废弃的 `outbound: "any"` 与 legacy `address:`）；自动将 `wireguard`/`tailscale` 拆入 `endpoints`，支持 `.srs` 远程 `rule_set` 与路由动作（`sniff`、`hijack-dns`、`reject`）。
    - **双配置引擎**：同时兼容传统 `subconverter` **`.ini` 远程配置**（如 `ACL4SSR`、`split.ini`）以及更简洁的 **自定义 `.yaml` / `.json` 模板**。
-   - 支持节点过滤（`include` / `exclude`，兼容 `` ` `` 分隔与 PCRE `(?i)` 标志）、`rename`、`emoji`、`append_type`、`sort`、`fdn`、重名去重，以及透传上游 `Subscription-Userinfo`、`Profile-Update-Interval`、`Content-Disposition` 响应头。
-   - 内置 `/version`、`HEAD /sub`、`/health` 接口与远端配置/规则集 TTL 内存缓存。
+   - 支持节点过滤（`include` / `exclude`，兼容 `` ` `` 分隔与 PCRE `(?i)` 标志）、`rename`、`emoji`、`append_type`、`sort`、`fdn`、重名去重、自动剥离 UTF-8 BOM，以及透传上游 `Subscription-Userinfo`、`Profile-Update-Interval`、`Content-Disposition` 响应头。
+   - 内置 `/version`、`HEAD /sub`、`/health` 接口、远端配置/规则集 TTL 内存缓存，以及 `X-Sub-Parsed-Count` / `X-Sub-Filtered-Count` / `X-Sub-Produced-Count` 诊断响应头。
 2. **自动化同步与镜像构建**
    - **自动拉取上游 Sub-Store**：`.github/workflows/update-vendor.yaml` 每日定时检查 `sub-store-org/Sub-Store` 新 Tag，在 `feat/subconverter-compat` 分支上更新 submodule 与核心构建包，并自动向 `feat/subconverter-compat` 发起 PR。
    - **自动构建容器镜像**：`.github/workflows/docker.yaml` 在每次推送 `feat/subconverter-compat` 时跑完单元测试并推送多架构镜像（`linux/amd64`、`linux/arm64`）至：
@@ -43,7 +44,16 @@ services:
       - web-net
 ```
 
-### 2. 环境变量说明
+### 2. 本地模板使用说明（`local://`）
+
+1. 在宿主机创建目录 `./configs`，把自定义的 `.yaml` / `.json` / `.ini`（以及 `.ini` 引用的 `base.yml`）放进去。
+2. 通过 `- ./configs:/app/configs:ro` 挂载到容器 `/app/configs`（环境变量 `CONFIG_DIR=/app/configs`）。
+3. 读取优先级：按 `CONFIG_DIR` 目录顺序查找，未命中时回退镜像内置模板目录（`/app/packages/app/configs`，内置 `default.yaml`）。
+4. 引用方式：
+   - 在请求参数或 `sub-web` 「远程配置」框直接填 `config=local://split.yaml`（或 `local://split.ini`）。
+   - 若 `.ini` 内需要引用本地基础模板，写 `clash_rule_base=local://base.yml` 即可。
+
+### 3. 环境变量说明
 
 | 变量名 | 默认值 | 说明 |
 | :--- | :--- | :--- |
@@ -202,9 +212,12 @@ rulesets:
 curl http://127.0.0.1:3000/version
 curl http://127.0.0.1:3000/health
 
-# 2. 使用镜像内置模板测试 Mihomo 转换
-curl "http://127.0.0.1:3000/sub?target=mihomo&config=local://default.yaml&url=https%3A%2F%2Fexample.com%2Fsub"
+# 2. 使用镜像内置模板测试 Mihomo 转换，并查看诊断计数响应头
+curl -i "http://127.0.0.1:3000/sub?target=mihomo&config=local://default.yaml&url=https%3A%2F%2Fexample.com%2Fsub"
 
-# 3. 更新镜像
+# 3. 排查空节点（查看 X-Sub-Parsed-Count / X-Sub-Filtered-Count / X-Sub-Produced-Count）
+curl -sI "http://127.0.0.1:3000/sub?target=mihomo&list=true&url=https%3A%2F%2Fexample.com%2Fsub"
+
+# 4. 更新镜像
 podman compose pull sub-store-convert && podman compose up -d sub-store-convert
 ```

@@ -7,11 +7,8 @@ const DEFAULT_SINGBOX_BASE = {
   log: { level: 'info', timestamp: true },
   dns: {
     servers: [
-      { tag: 'dns_proxy', address: 'https://1.1.1.1/dns-query', detour: 'PROXY' },
-      { tag: 'dns_direct', address: '223.5.5.5', detour: 'direct' },
-    ],
-    rules: [
-      { outbound: 'any', server: 'dns_direct' },
+      { type: 'https', tag: 'dns_proxy', server: '1.1.1.1', detour: 'PROXY' },
+      { type: 'udp', tag: 'dns_direct', server: '223.5.5.5' },
     ],
     final: 'dns_proxy',
   },
@@ -23,6 +20,7 @@ const DEFAULT_SINGBOX_BASE = {
   ],
   route: {
     auto_detect_interface: true,
+    default_domain_resolver: 'dns_direct',
     rules: [
       { action: 'sniff' },
       { protocol: 'dns', action: 'hijack-dns' },
@@ -305,5 +303,8 @@ export async function assembleSingboxConfig({
   }
 
   baseDoc.route = route
-  return JSON.stringify(baseDoc, null, 2)
+  return {
+    content: JSON.stringify(baseDoc, null, 2),
+    producedCount: proxyOutbounds.length + proxyEndpoints.length,
+  }
 }
