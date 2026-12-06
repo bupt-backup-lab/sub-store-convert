@@ -2,6 +2,8 @@
 
 **sub-store-convert** runs the node conversion logic from [Sub-Store](https://github.com/sub-store-org/Sub-Store) as a standalone library, CLI, HTTP service, and Cloudflare Worker.
 
+> **For Podman / Docker `subconverter`-compatible deployment (INI + YAML/JSON templates), see [docs/DEPLOY.md](docs/DEPLOY.md).**
+
 It can convert remote subscription links into formats used by clients such as Surge, Quantumult X, Loon, Clash/Mihomo, Stash, Shadowrocket, Surfboard, sing-box, Egern, and more.
 
 ## Features
