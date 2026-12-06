@@ -1,3 +1,4 @@
+# Subconverter-compatible Dockerfile for Podman / Docker
 FROM node:22-alpine AS build
 
 WORKDIR /app
@@ -16,19 +17,20 @@ RUN pnpm install --frozen-lockfile
 
 COPY packages ./packages
 
-RUN pnpm run build:core
+RUN if [ -d packages/core/src/vendors/Sub-Store/backend ]; then pnpm run build:core; fi
 
 FROM oven/bun:1-alpine
 
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV PORT=3000
+ENV CONFIG_DIR=/app/packages/app/configs
 
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=build /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
-
 COPY --from=build /app/packages ./packages
 
 EXPOSE 3000

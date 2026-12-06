@@ -1,39 +1,85 @@
+import fs from 'node:fs'
 import { Hono } from 'hono'
-import { convert } from "@sub-store-convert/core"
+import { cors } from 'hono/cors'
+import { convertSubscription } from './converter-service.js'
+import { HttpError } from './targets.js'
 
-const app = new Hono()
+function readAppVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    return pkg.version || '1.0.0'
+  } catch {
+    return '1.0.0'
+  }
+}
 
-app.get('/', (c) => {
-    return c.redirect('https://github.com/tbxark/sub-store-convert', 302)
-})
+const APP_VERSION = readAppVersion()
 
-app.get('/sub', async (c) => {
-    const opts = c.req.query()
-    const target = opts.target
-    const url = opts.url
-    if (!target || !url) {
-        return c.text('Missing target or url', 400)
-    }
-    delete opts.target
-    delete opts.url
+export function createApp(options = {}) {
+  const app = new Hono()
+
+  app.use(
+    '*',
+    cors({
+      origin: '*',
+      allowMethods: ['GET', 'HEAD', 'OPTIONS'],
+      exposeHeaders: [
+        'Content-Disposition',
+        'Subscription-Userinfo',
+        'Profile-Update-Interval',
+        'Profile-Web-Page-Url',
+      ],
+    })
+  )
+
+  app.get('/', (c) => {
+    return c.json({
+      name: 'sub-store-convert',
+      version: APP_VERSION,
+      endpoints: ['/sub', '/version', '/health'],
+    })
+  })
+
+  app.get('/health', (c) => {
+    return c.json({ status: 'ok', version: APP_VERSION })
+  })
+
+  app.get('/version', (c) => {
+    return c.text(`sub-store-convert v${APP_VERSION}\n`, 200)
+  })
+
+  async function handleSub(c, headOnly = false) {
     try {
-        for (const key in opts) {
-            const val = opts[key]
-            if (typeof val !== 'string') continue
-            if (val === 'true') {
-                opts[key] = true
-            } else if (val === 'false') {
-                opts[key] = false
-            } else if (val !== '' && val.trim() !== '' && !isNaN(val)) {
-                opts[key] = Number(val)
-            }
-        }
-        const res = await convert(url, target, opts)
-        return c.text(res, 200)
-    } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e)
-        return c.text(msg, 500)
+      const result = await convertSubscription(c.req.query(), {
+        core: options.core,
+        fetchImpl: options.fetchImpl,
+        userAgent: c.req.header('user-agent') || '',
+      })
+
+      for (const [k, v] of Object.entries(result.headers)) {
+        c.header(k, v)
+      }
+      c.header('Content-Type', result.contentType)
+
+      if (headOnly) {
+        return c.body(null, 200)
+      }
+      return c.body(result.content, 200)
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return c.text(err.message, err.status)
+      }
+      const msg = err instanceof Error ? err.message : String(err)
+      return c.text(msg, 500)
     }
-})
+  }
+
+  app.get('/sub', (c) => handleSub(c, false))
+  app.on('HEAD', '/sub', (c) => handleSub(c, true))
+
+  return app
+}
+
+const app = createApp()
 
 export default app

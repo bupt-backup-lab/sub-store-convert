@@ -1,0 +1,53 @@
+name: Default Split Template
+base:
+  clash:
+    mixed-port: 7890
+    allow-lan: true
+    mode: rule
+    log-level: info
+    external-controller: 127.0.0.1:9090
+
+options:
+  emoji: true
+  udp: true
+  scv: true
+
+groups:
+  - name: 🚀 节点选择
+    type: select
+    proxies:
+      - ♻️ 自动选择
+      - DIRECT
+    filter: ".*"
+  - name: ♻️ 自动选择
+    type: url-test
+    filter: ".*"
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+
+rulesets:
+  - group: DIRECT
+    type: domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.yaml
+    interval: 86400
+  - group: DIRECT
+    rule: GEOIP,LAN,no-resolve
+  - group: 🚀 节点选择
+    type: domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.yaml
+    interval: 86400
+  - group: DIRECT
+    type: domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.yaml
+    interval: 86400
+  - group: 🚀 节点选择
+    type: domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.yaml
+    interval: 86400
+  - group: DIRECT
+    type: ipcidr
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
+    interval: 86400
+  - group: 🚀 节点选择
+    type: final

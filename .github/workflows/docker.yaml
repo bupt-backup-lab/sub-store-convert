@@ -1,23 +1,80 @@
-name: Build and Publish Docker Image
+name: Build and Push Docker Image
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, feat/subconverter-compat ]
+  pull_request:
+    branches: [ feat/subconverter-compat ]
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run unit tests
+        run: node --test packages/app/test/*.test.js
+
   build-and-push:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
     permissions:
       packages: write
       contents: read
-    runs-on: ubuntu-latest
     steps:
-      - name: Build and push Docker image
-        uses: TBXark/docker-action@master
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          docker_registry: ghcr.io
-          docker_username: ${{ github.actor }}
-          docker_password: ${{ secrets.GITHUB_TOKEN }}
-          backup_registry: ${{ secrets.BACKUP_REGISTRY }}
-          backup_username: ${{ secrets.BACKUP_USERNAME }}
-          backup_password: ${{ secrets.BACKUP_PASSWORD }}
+          submodules: true
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
