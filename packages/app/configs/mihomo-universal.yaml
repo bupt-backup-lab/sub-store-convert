@@ -126,49 +126,49 @@ base:
         format: mrs
         interval: 86400
         path: ./ruleset/private_domain.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
       cn_domain:
         type: http
         behavior: domain
         format: mrs
         interval: 86400
         path: ./ruleset/cn_domain.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
       geolocation-!cn:
         type: http
         behavior: domain
         format: mrs
         interval: 86400
         path: ./ruleset/geolocation-not-cn.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-!cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs
       google:
         type: http
         behavior: domain
         format: mrs
         interval: 86400
         path: ./ruleset/google.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs
       google_cn:
         type: http
         behavior: domain
         format: mrs
         interval: 86400
         path: ./ruleset/google_cn.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google-cn.mrs
       private_ip:
         type: http
         behavior: ipcidr
         format: mrs
         interval: 86400
         path: ./ruleset/private_ip.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
       cn_ip:
         type: http
         behavior: ipcidr
         format: mrs
         interval: 86400
         path: ./ruleset/cn_ip.mrs
-        url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
 
     rules:
       - DOMAIN,dns.alidns.com,DIRECT
