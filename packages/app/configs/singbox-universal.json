@@ -1,0 +1,284 @@
+{
+  "name": "sing-box 1.14 通用模板（TUN + Fake-IP + SRS）",
+  "options": {
+    "emoji": true,
+    "udp": true
+  },
+  "groups": [
+    {
+      "name": "proxy",
+      "type": "select",
+      "proxies": ["auto", "direct"],
+      "filter": ".*"
+    },
+    {
+      "name": "auto",
+      "type": "url-test",
+      "filter": ".*",
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "tolerance": 50
+    }
+  ],
+  "base": {
+    "singbox": {
+      "log": {
+        "disabled": false,
+        "level": "warn",
+        "timestamp": true
+      },
+      "inbounds": [
+        {
+          "type": "tun",
+          "address": [
+            "172.19.0.1/30",
+            "fdfe:dcba:9876::1/126"
+          ],
+          "stack": "mixed",
+          "auto_route": true,
+          "strict_route": true,
+          "route_exclude_address": [
+            "192.168.0.0/16",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "fe80::/10"
+          ],
+          "platform": {
+            "http_proxy": {
+              "enabled": true,
+              "server": "127.0.0.1",
+              "server_port": 7890
+            }
+          }
+        },
+        {
+          "type": "mixed",
+          "listen": "127.0.0.1",
+          "listen_port": 7890
+        }
+      ],
+      "dns": {
+        "servers": [
+          {
+            "tag": "google",
+            "type": "https",
+            "server": "8.8.8.8",
+            "detour": "proxy"
+          },
+          {
+            "tag": "ali",
+            "type": "https",
+            "server": "223.5.5.5"
+          },
+          {
+            "tag": "fakeip",
+            "type": "fakeip",
+            "inet4_range": "198.18.0.0/15",
+            "inet6_range": "fc00::/18"
+          }
+        ],
+        "rules": [
+          {
+            "clash_mode": "Direct",
+            "action": "route",
+            "server": "ali"
+          },
+          {
+            "clash_mode": "Global",
+            "action": "route",
+            "server": "fakeip"
+          },
+          {
+            "query_type": "HTTPS",
+            "action": "reject"
+          },
+          {
+            "rule_set": [
+              "google",
+              "google-play",
+              "google-play-cn"
+            ],
+            "query_type": [
+              "A",
+              "AAAA"
+            ],
+            "action": "route",
+            "server": "fakeip",
+            "rewrite_ttl": 1
+          },
+          {
+            "rule_set": [
+              "private_domain",
+              "cn_domain"
+            ],
+            "action": "route",
+            "server": "ali"
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ],
+            "action": "route",
+            "server": "fakeip",
+            "rewrite_ttl": 1
+          }
+        ],
+        "final": "google"
+      },
+      "http_clients": [
+        {
+          "tag": "direct-http"
+        },
+        {
+          "tag": "proxy-http",
+          "detour": "proxy"
+        }
+      ],
+      "outbounds": [
+        {
+          "tag": "direct",
+          "type": "direct"
+        }
+      ],
+      "route": {
+        "default_domain_resolver": {
+          "server": "ali"
+        },
+        "default_http_client": "direct-http",
+        "rules": [
+          {
+            "action": "sniff",
+            "sniffer": [
+              "http",
+              "tls",
+              "quic",
+              "dns"
+            ],
+            "timeout": "500ms"
+          },
+          {
+            "type": "logical",
+            "mode": "or",
+            "rules": [
+              {
+                "port": 53
+              },
+              {
+                "protocol": "dns"
+              }
+            ],
+            "action": "hijack-dns"
+          },
+          {
+            "ip_is_private": true,
+            "action": "route",
+            "outbound": "direct"
+          },
+          {
+            "clash_mode": "Global",
+            "action": "route",
+            "outbound": "proxy"
+          },
+          {
+            "clash_mode": "Direct",
+            "action": "route",
+            "outbound": "direct"
+          },
+          {
+            "rule_set": [
+              "google",
+              "google-play",
+              "google-play-cn"
+            ],
+            "action": "route",
+            "outbound": "proxy"
+          },
+          {
+            "rule_set": [
+              "private_domain",
+              "cn_domain"
+            ],
+            "action": "route",
+            "outbound": "direct"
+          },
+          {
+            "rule_set": [
+              "proxy_domain"
+            ],
+            "action": "route",
+            "outbound": "proxy"
+          },
+          {
+            "action": "resolve"
+          },
+          {
+            "rule_set": [
+              "cn_ip"
+            ],
+            "action": "route",
+            "outbound": "direct"
+          }
+        ],
+        "rule_set": [
+          {
+            "tag": "private_domain",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/private.srs"
+          },
+          {
+            "tag": "google",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-google.srs"
+          },
+          {
+            "tag": "google-play",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-google-play.srs"
+          },
+          {
+            "tag": "google-play-cn",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-google-play@cn.srs"
+          },
+          {
+            "tag": "proxy_domain",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/geolocation-!cn.srs"
+          },
+          {
+            "tag": "cn_ip",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/cn.srs"
+          },
+          {
+            "tag": "cn_domain",
+            "type": "remote",
+            "format": "binary",
+            "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo-lite/geosite/cn.srs"
+          }
+        ],
+        "final": "proxy",
+        "auto_detect_interface": true
+      },
+      "experimental": {
+        "clash_api": {
+          "external_controller": "127.0.0.1:9090",
+          "external_ui": "ui",
+          "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip",
+          "external_ui_download_detour": "direct"
+        },
+        "cache_file": {
+          "enabled": true,
+          "store_fakeip": true
+        }
+      }
+    }
+  }
+}

@@ -189,7 +189,11 @@ export async function assembleSingboxConfig({
   const baseRules = Array.isArray(route.rules) ? [...route.rules] : []
   const generatedRules = []
   const ruleSets = Array.isArray(route.rule_set) ? [...route.rule_set] : []
-  let finalOutbound = groupOutbounds[0]?.tag || 'direct'
+  const validGroupTags = new Set(groupOutbounds.map(g => g.tag))
+  let finalOutbound =
+    route.final && (validGroupTags.has(route.final) || route.final === 'direct')
+      ? route.final
+      : (groupOutbounds[0]?.tag || 'direct')
 
   if (profileConfig?.enableRuleGenerator !== false) {
     const rulesets = profileConfig?.rulesets || []

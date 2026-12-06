@@ -1,0 +1,193 @@
+name: Mihomo 通用模板（TUN + Fake-IP + MRS）
+
+options:
+  emoji: true
+  udp: true
+
+groups:
+  - name: 🚀 节点选择
+    type: select
+    proxies:
+      - ♻️ 自动选择
+      - DIRECT
+    filter: ".*"
+  - name: ♻️ 自动选择
+    type: url-test
+    filter: ".*"
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+  - name: 🎯 全球直连
+    type: select
+    proxies:
+      - DIRECT
+      - 🚀 节点选择
+  - name: 🐟 漏网之鱼
+    type: select
+    proxies:
+      - 🚀 节点选择
+      - ♻️ 自动选择
+      - DIRECT
+
+base:
+  clash:
+    mixed-port: 7890
+    allow-lan: false
+    ipv6: true
+    mode: rule
+    log-level: warning
+    unified-delay: true
+    tcp-concurrent: true
+    client-fingerprint: chrome
+    global-ua: clash.meta
+    find-process-mode: strict
+    keep-alive-idle: 600
+    keep-alive-interval: 30
+    external-controller: 127.0.0.1:9090
+
+    profile:
+      store-selected: true
+      store-fake-ip: true
+
+    tun:
+      enable: false
+      stack: mixed
+      auto-route: true
+      auto-detect-interface: true
+      strict-route: true
+      auto-redirect: true
+      gso: true
+      dns-hijack:
+        - "any:53"
+        - "tcp://any:53"
+
+    sniffer:
+      enable: true
+      force-dns-mapping: true
+      parse-pure-ip: true
+      override-destination: false
+      sniff:
+        HTTP:
+          ports: [80, 8080-8880]
+          override-destination: true
+        TLS:
+          ports: [443, 8443]
+        QUIC:
+          ports: [443, 8443]
+      skip-domain:
+        - "Mijia Cloud"
+        - "dlg.io.mi.com"
+        - "+.push.apple.com"
+        - "+.apple.com"
+
+    geodata-mode: false
+    geodata-loader: standard
+    geo-auto-update: false
+
+    dns:
+      enable: true
+      listen: 127.0.0.1:1053
+      ipv6: false
+      use-hosts: true
+      cache-algorithm: arc
+      respect-rules: true
+      enhanced-mode: fake-ip
+      fake-ip-range: 198.18.0.1/16
+      fake-ip-filter-mode: blacklist
+      fake-ip-filter:
+        - "+.lan"
+        - "+.local"
+        - "+.localdomain"
+        - "+.home.arpa"
+        - "rule-set:private_domain"
+        - "rule-set:cn_domain"
+        - "+.msftconnecttest.com"
+        - "+.msftncsi.com"
+        - "time.*.com"
+        - "time.*.gov"
+        - "ntp.*.com"
+        - "+.pool.ntp.org"
+        - "+.stun.*.*"
+        - "+.stun.*.*.*"
+        - "+.srv.nintendo.net"
+        - "+.stun.playstation.net"
+        - "xbox.*.microsoft.com"
+        - "+.xboxlive.com"
+        - "localhost.ptlogin2.qq.com"
+        - "+.market.xiaomi.com"
+      default-nameserver:
+        - 223.5.5.5
+        - 119.29.29.29
+      proxy-server-nameserver:
+        - https://dns.alidns.com/dns-query
+        - https://doh.pub/dns-query
+      nameserver:
+        - https://dns.cloudflare.com/dns-query
+        - https://dns.google/dns-query
+      nameserver-policy:
+        "rule-set:cn_domain,private_domain":
+          - https://dns.alidns.com/dns-query
+          - https://doh.pub/dns-query
+
+    rule-providers:
+      private_domain:
+        type: http
+        behavior: domain
+        format: mrs
+        interval: 86400
+        path: ./ruleset/private_domain.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+      cn_domain:
+        type: http
+        behavior: domain
+        format: mrs
+        interval: 86400
+        path: ./ruleset/cn_domain.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+      geolocation-!cn:
+        type: http
+        behavior: domain
+        format: mrs
+        interval: 86400
+        path: ./ruleset/geolocation-not-cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs
+      google:
+        type: http
+        behavior: domain
+        format: mrs
+        interval: 86400
+        path: ./ruleset/google.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs
+      google_cn:
+        type: http
+        behavior: domain
+        format: mrs
+        interval: 86400
+        path: ./ruleset/google_cn.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google-cn.mrs
+      private_ip:
+        type: http
+        behavior: ipcidr
+        format: mrs
+        interval: 86400
+        path: ./ruleset/private_ip.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
+      cn_ip:
+        type: http
+        behavior: ipcidr
+        format: mrs
+        interval: 86400
+        path: ./ruleset/cn_ip.mrs
+        url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+
+    rules:
+      - DOMAIN,dns.alidns.com,DIRECT
+      - DOMAIN,doh.pub,DIRECT
+      - RULE-SET,private_domain,DIRECT
+      - RULE-SET,private_ip,DIRECT,no-resolve
+      - RULE-SET,google,🚀 节点选择
+      - RULE-SET,google_cn,🚀 节点选择
+      - RULE-SET,cn_domain,🎯 全球直连
+      - RULE-SET,geolocation-!cn,🚀 节点选择
+      - RULE-SET,cn_ip,🎯 全球直连
+      - MATCH,🐟 漏网之鱼

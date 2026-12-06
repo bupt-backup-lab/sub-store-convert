@@ -316,3 +316,58 @@ options:
   assert.equal(result[0]['reality-opts']['public-key'], 'abc')
   assert.equal(result[1]['reality-opts'], undefined)
 })
+
+test('built-in local://mihomo-universal.yaml and local://singbox-universal.json assemble clean configs', async () => {
+  const mockCore = {
+    preprocessors: [{ test: () => true, parse: raw => raw }],
+    loadProducer: target => {
+      if (target === 'mihomo') {
+        return {
+          type: 'ALL',
+          produce: (proxies, mode) => mode === 'internal'
+            ? proxies.map(p => ({ name: p.name, type: p.type, server: p.server, port: p.port }))
+            : '',
+        }
+      }
+      if (target === 'singbox') {
+        return {
+          type: 'ALL',
+          produce: (proxies, mode) => mode === 'internal'
+            ? proxies.map(p => ({ tag: p.name, type: p.type, server: p.server, server_port: p.port }))
+            : '',
+        }
+      }
+      return null
+    },
+    parseProxyLines: lines => lines.map(line => {
+      const [name, server, port] = line.split(',')
+      return { name, type: 'vless', server, port: Number(port) }
+    }),
+    produceOutput: () => '',
+  }
+
+  const mihomoRes = await convertSubscription(
+    { target: 'mihomo', config: 'local://mihomo-universal.yaml', url: 'HK 1,1.1.1.1,443' },
+    { core: mockCore }
+  )
+  const mihomoDoc = parseYaml(mihomoRes.content)
+  assert.equal(mihomoDoc['mixed-port'], 7890)
+  assert.equal(mihomoDoc.tun.stack, 'mixed')
+  assert.equal(mihomoDoc.dns['enhanced-mode'], 'fake-ip')
+  assert.ok(mihomoDoc['rule-providers'].google.url.startsWith('https://raw.githubusercontent.com/'))
+  assert.equal(mihomoDoc['proxy-groups'][0].name, '🚀 节点选择')
+  assert.ok(mihomoDoc.rules.includes('RULE-SET,google,🚀 节点选择'))
+  assert.ok(mihomoDoc.rules.includes('RULE-SET,cn_domain,🎯 全球直连'))
+
+  const sbRes = await convertSubscription(
+    { target: 'singbox', config: 'local://singbox-universal.json', url: 'HK 1,1.1.1.1,443' },
+    { core: mockCore }
+  )
+  const sbDoc = JSON.parse(sbRes.content)
+  assert.equal(sbDoc.route.default_http_client, 'direct-http')
+  assert.equal(sbDoc.route.final, 'proxy')
+  assert.ok(sbDoc.http_clients.some(c => c.tag === 'proxy-http' && c.detour === 'proxy'))
+  assert.ok(sbDoc.route.rule_set.some(rs => rs.tag === 'google-play' && rs.url.startsWith('https://raw.githubusercontent.com/')))
+  assert.ok(sbDoc.outbounds.some(o => o.type === 'selector' && o.tag === 'proxy' && o.outbounds.includes('🇭🇰 HK 1')))
+  assert.equal(sbDoc.outbounds.some(o => o.type === 'block'), false)
+})

@@ -49,7 +49,10 @@ services:
 
 1. 在宿主机创建目录 `./configs`，把自定义的 `.yaml` / `.json` / `.ini`（以及 `.ini` 引用的 `base.yml`）放进去。
 2. 通过 `- ./configs:/app/configs:ro` 挂载到容器 `/app/configs`（环境变量 `CONFIG_DIR=/app/configs`）。
-3. 读取优先级：按 `CONFIG_DIR` 目录顺序查找，未命中时回退镜像内置模板目录（`/app/packages/app/configs`，内置 `default.yaml`）。
+3. 读取优先级：按 `CONFIG_DIR` 目录顺序查找，未命中时回退镜像内置模板目录（`/app/packages/app/configs`），现已内置 3 套即开即用模板：
+   - `local://mihomo-universal.yaml`：**Mihomo 全平台通用模板**（TUN + Fake-IP + `.mrs` 规则集 + `sniffer` + Google Play 代理 + 国内/局域网直连，无 GitHub 代理与个人规则）。
+   - `local://singbox-universal.json`：**sing-box 1.14 通用模板**（TUN + Fake-IP + `.srs` 规则集 + `http_clients` + Google Play 代理 + 国内/局域网直连，无 GitHub 代理与废弃 `block` outbound）。
+   - `local://default.yaml`：极简通用双分组模板。
 4. 引用方式：
    - 在请求参数或 `sub-web` 「远程配置」框直接填 `config=local://split.yaml`（或 `local://split.ini`）。
    - 若 `.ini` 内需要引用本地基础模板，写 `clash_rule_base=local://base.yml` 即可。
