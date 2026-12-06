@@ -1,4 +1,4 @@
-import { loadTextResource } from '../fetcher.js'
+import { applyGithubProxy, loadTextResource, normalizeGithubProxy } from '../fetcher.js'
 import { resolveGroupMembers } from '../group-builder.js'
 import { normalizeServerHost } from '../node-pipeline.js'
 import { buildProviderName, loadRemoteRulesetEntries } from '../ruleset-engine.js'
@@ -302,6 +302,24 @@ export async function assembleSingboxConfig({
     route.rules = baseRules
   }
 
+  const ghProxy = normalizeGithubProxy(queryOpts?.gh_proxy ?? queryOpts?.github_proxy ?? process.env.GITHUB_PROXY)
+  if (ghProxy) {
+    for (const rs of ruleSets) {
+      if (rs && typeof rs.url === 'string') {
+        rs.url = applyGithubProxy(rs.url, ghProxy)
+      }
+    }
+    if (baseDoc.experimental?.clash_api?.external_ui_download_url) {
+      baseDoc.experimental.clash_api.external_ui_download_url = applyGithubProxy(
+        baseDoc.experimental.clash_api.external_ui_download_url,
+        ghProxy
+      )
+      if (baseDoc.experimental.clash_api.external_ui_download_detour && baseDoc.outbounds?.some(o => o.tag === 'direct')) {
+        baseDoc.experimental.clash_api.external_ui_download_detour = 'direct'
+      }
+    }
+  }
+
   if (ruleSets.length > 0) {
     route.rule_set = ruleSets
     if (!Array.isArray(baseDoc.http_clients) && !route.default_http_client) {
@@ -315,6 +333,9 @@ export async function assembleSingboxConfig({
     }
   }
   route.final = finalOutbound
+  if (ghProxy && Array.isArray(baseDoc.http_clients) && baseDoc.http_clients.some(c => c?.tag === 'direct-http')) {
+    route.default_http_client = 'direct-http'
+  }
 
   // Ensure default DNS proxy detour points to an existing outbound tag
   if (baseDoc.dns?.servers) {

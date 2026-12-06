@@ -12,6 +12,23 @@ export const resourceCache = new TtlCache(500)
 const DEFAULT_FETCH_TIMEOUT_MS = 15000
 const DEFAULT_SUB_UA = 'clash-verge/v2.0.0'
 
+export function normalizeGithubProxy(raw) {
+  const trimmed = String(raw || '').trim()
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return ''
+  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`
+}
+
+export function applyGithubProxy(url, ghProxy) {
+  const prefix = normalizeGithubProxy(ghProxy)
+  const rawUrl = String(url || '').trim()
+  if (!prefix || !rawUrl) return rawUrl
+  if (rawUrl.startsWith(prefix)) return rawUrl
+  if (/^https:\/\/(?:raw\.githubusercontent\.com|github\.com|gist\.githubusercontent\.com|objects\.githubusercontent\.com)\//i.test(rawUrl)) {
+    return `${prefix}${rawUrl}`
+  }
+  return rawUrl
+}
+
 export function getConfigDirectories() {
   const dirs = []
   if (process.env.CONFIG_DIR) {

@@ -394,4 +394,21 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
   assert.ok(sbDoc.outbounds.some(o => o.type === 'urltest' && o.tag === '自动选择'))
   assert.ok(sbDoc.outbounds.some(o => o.tag === 'V6' && o.server === '2001:db8::1'))
   assert.equal(sbDoc.outbounds.some(o => o.type === 'block'), false)
+
+  const mihomoProxyRes = await convertSubscription(
+    { target: 'mihomo', config: 'local://mihomo-universal.yaml', gh_proxy: 'https://gh.example.com/token', url: 'HK 1,1.1.1.1,443' },
+    { core: mockCore }
+  )
+  const mihomoProxyDoc = parseYaml(mihomoProxyRes.content)
+  assert.ok(mihomoProxyDoc['rule-providers'].google.url.startsWith('https://gh.example.com/token/https://raw.githubusercontent.com/'))
+
+  const sbProxyRes = await convertSubscription(
+    { target: 'singbox', config: 'local://singbox-universal.json', gh_proxy: 'https://gh.example.com/token/', url: 'HK 1,1.1.1.1,443' },
+    { core: mockCore }
+  )
+  const sbProxyDoc = JSON.parse(sbProxyRes.content)
+  assert.equal(sbProxyDoc.route.default_http_client, 'direct-http')
+  assert.equal(sbProxyDoc.experimental.clash_api.external_ui_download_detour, 'direct')
+  assert.ok(sbProxyDoc.experimental.clash_api.external_ui_download_url.startsWith('https://gh.example.com/token/https://github.com/'))
+  assert.ok(sbProxyDoc.route.rule_set.every(rs => rs.url.startsWith('https://gh.example.com/token/https://raw.githubusercontent.com/')))
 })

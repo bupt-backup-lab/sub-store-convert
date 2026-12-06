@@ -64,6 +64,7 @@ services:
 | `PORT` | `3000` | HTTP 监听端口 |
 | `CONFIG_DIR` | `/app/packages/app/configs` | 本地模板搜索目录，多个路径可用 `:` 分隔；未命中时回退镜像内置的 `packages/app/configs` |
 | `DEFAULT_CONFIG` | 空 | 请求未传 `config` 参数且非 `list=true` 时的默认模板（例如 `local://mihomo-universal.yaml` 或 `https://...`） |
+| `GITHUB_PROXY` | 空 | 可选默认 GitHub 代理前缀（例如 `https://gh.example.com/`），会被请求参数 `gh_proxy` 覆盖 |
 | `ALLOW_ABSOLUTE_CONFIG_PATH` | `false` | 设为 `true` 时允许通过 `config=/abs/path/...` 读取绝对路径（默认仅限 `CONFIG_DIR` 内的 `local://` 安全路径） |
 
 ---
@@ -99,6 +100,7 @@ services:
 
 - `url`：原始订阅地址或节点分享链接，多条用 `|` 分隔。
 - `config`：远程配置 URL（`.ini` / `.yaml` / `.json`）或本地挂载文件名（`local://split.yaml`）。
+- `gh_proxy`：可选 GitHub 代理前缀（例如 `https://gh.example.com/`），自动为输出的 `rule-providers`、`rule_set` 与 `external_ui_download_url` 中的 GitHub 链接加上前缀；在 sing-box 模板中传入该参数时会自动将规则与面板下载切换为 `direct-http` / `direct` 直连加速。
 - `include` / `exclude`：节点名正则过滤（多个规则用 `` ` `` 分隔，支持 `(?i)` 忽略大小写）。
 - `rename`：重命名规则 `匹配正则@替换内容`（多个用 `` ` `` 分隔）。
 - `emoji`：`true` / `false`，是否自动添加地区国旗 Emoji（内置通用模板默认设为 `false` 且会自动剥离上游节点名中的国旗 Emoji）。

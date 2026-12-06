@@ -1,4 +1,4 @@
-import { loadTextResource } from '../fetcher.js'
+import { applyGithubProxy, loadTextResource, normalizeGithubProxy } from '../fetcher.js'
 import { resolveGroupMembers } from '../group-builder.js'
 import { normalizeServerHost } from '../node-pipeline.js'
 import {
@@ -150,6 +150,15 @@ export async function assembleClashConfig({
     if (Array.isArray(profileConfig?.rawRules)) {
       for (const rawRule of profileConfig.rawRules) {
         generatedRules.push(rawRule)
+      }
+    }
+  }
+
+  const ghProxy = normalizeGithubProxy(queryOpts?.gh_proxy ?? queryOpts?.github_proxy ?? process.env.GITHUB_PROXY)
+  if (ghProxy) {
+    for (const provider of Object.values(ruleProviders)) {
+      if (provider && typeof provider.url === 'string') {
+        provider.url = applyGithubProxy(provider.url, ghProxy)
       }
     }
   }
