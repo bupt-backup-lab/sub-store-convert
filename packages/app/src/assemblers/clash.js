@@ -50,6 +50,21 @@ function buildClashGroup(groupDef, proxyNames) {
   return group
 }
 
+function stripInternalFields(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripInternalFields)
+  }
+  if (value && typeof value === 'object') {
+    const cleaned = {}
+    for (const [k, v] of Object.entries(value)) {
+      if (v == null || /^_/i.test(k)) continue
+      cleaned[k] = stripInternalFields(v)
+    }
+    return cleaned
+  }
+  return value
+}
+
 export async function assembleClashConfig({
   producer,
   proxies,
@@ -63,7 +78,9 @@ export async function assembleClashConfig({
   delete baseDoc['Proxy Group']
   delete baseDoc.Rule
 
-  const producedProxies = producer.produce(proxies, 'internal')
+  const producedProxies = stripInternalFields(
+    producer.produce(proxies, 'internal', { 'delete-underscore-fields': true })
+  )
   const proxyNames = producedProxies.map(p => p.name)
 
   baseDoc.proxies = producedProxies

@@ -325,7 +325,14 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
         return {
           type: 'ALL',
           produce: (proxies, mode) => mode === 'internal'
-            ? proxies.map(p => ({ name: p.name, type: p.type, server: p.server, port: p.port }))
+            ? proxies.map(p => ({
+                name: p.name,
+                type: p.type,
+                server: p.server,
+                port: p.port,
+                _h2: false,
+                ...(p['reality-opts'] ? { 'reality-opts': { ...p['reality-opts'], _spider: '/x' } } : {}),
+              }))
             : '',
         }
       }
@@ -341,7 +348,13 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
     },
     parseProxyLines: lines => lines.map(line => {
       const [name, server, port] = line.split(',')
-      return { name, type: 'vless', server, port: Number(port) }
+      return {
+        name,
+        type: 'vless',
+        server,
+        port: Number(port),
+        'reality-opts': { 'public-key': 'abc', 'short-id': '6b' },
+      }
     }),
     produceOutput: () => '',
   }
@@ -358,6 +371,9 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
   assert.equal(mihomoDoc['proxy-groups'][0].name, '🚀 节点选择')
   assert.ok(mihomoDoc.rules.includes('RULE-SET,google,🚀 节点选择'))
   assert.ok(mihomoDoc.rules.includes('RULE-SET,cn_domain,🎯 全球直连'))
+  assert.equal(mihomoDoc.proxies[0]['reality-opts']['support-x25519mlkem768'], true)
+  assert.equal(mihomoDoc.proxies[0]._h2, undefined)
+  assert.equal(mihomoDoc.proxies[0]['reality-opts']._spider, undefined)
 
   const sbRes = await convertSubscription(
     { target: 'singbox', config: 'local://singbox-universal.json', url: 'HK 1,1.1.1.1,443' },

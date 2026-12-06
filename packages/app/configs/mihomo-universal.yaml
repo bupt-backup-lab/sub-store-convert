@@ -3,6 +3,7 @@ name: Mihomo 通用模板（TUN + Fake-IP + MRS）
 options:
   emoji: true
   udp: true
+  support-x25519mlkem768: true
 
 groups:
   - name: 🚀 节点选择
