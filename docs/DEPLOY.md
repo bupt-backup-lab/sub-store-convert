@@ -15,8 +15,9 @@
    - 支持节点过滤（`include` / `exclude`，兼容 `` ` `` 分隔与 PCRE `(?i)` 标志）、`rename`、`emoji`、`append_type`、`sort`、`fdn`、重名去重、自动剥离 UTF-8 BOM，以及透传上游 `Subscription-Userinfo`、`Profile-Update-Interval`、`Content-Disposition` 响应头。
    - 内置 `/version`、`HEAD /sub`、`/health` 接口、远端配置/规则集 TTL 内存缓存，以及 `X-Sub-Parsed-Count` / `X-Sub-Filtered-Count` / `X-Sub-Produced-Count` 诊断响应头。
 2. **自动化同步与镜像构建**
-   - **自动拉取上游 Sub-Store**：`.github/workflows/update-vendor.yaml` 每日定时检查 `sub-store-org/Sub-Store` 新 Tag，在 `feat/subconverter-compat` 分支上更新 submodule 与核心构建包，并自动向 `feat/subconverter-compat` 发起 PR。
-   - **自动构建容器镜像**：`.github/workflows/docker.yaml` 在每次推送 `feat/subconverter-compat` 时跑完单元测试并推送多架构镜像（`linux/amd64`、`linux/arm64`）至：
+   - **自动拉取上游 Sub-Store**：[.github/workflows/update-vendor.yaml](../.github/workflows/update-vendor.yaml) 配置了每日 `04:00 UTC`（北京时间 `12:00`）定时检查 `sub-store-org/Sub-Store` 新 Release Tag，更新 submodule 与核心构建包后向 `feat/subconverter-compat` 发起 Pull Request（合并该 PR 即自动触发镜像重新构建）。
+   - **重要前提**：GitHub Actions 的 `schedule` 定时任务**只会在仓库默认分支触发**，且 Fork 仓库默认可能禁用定时任务。请在 GitHub 仓库 `Settings → Branches` 将默认分支切换为 **`feat/subconverter-compat`**，并在 `Actions` 页面确认已启用 `Update Sub-Store Vendor` 工作流。
+   - **自动构建容器镜像**：[.github/workflows/docker.yaml](../.github/workflows/docker.yaml) 在每次推送 `feat/subconverter-compat` 时跑完单元测试并推送多架构镜像（`linux/amd64`、`linux/arm64`）至：
      `ghcr.io/bupt-backup-lab/sub-store-convert:feat-subconverter-compat`
 
 ---
@@ -35,7 +36,7 @@ services:
       PORT: "3000"
       CONFIG_DIR: /app/configs
       # 可选：当请求未传 ?config= 且未开启 ?list=true 时默认使用的本地模板
-      # DEFAULT_CONFIG: "local://default.yaml"
+      # DEFAULT_CONFIG: "local://mihomo-universal.yaml"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -49,12 +50,11 @@ services:
 
 1. 在宿主机创建目录 `./configs`，把自定义的 `.yaml` / `.json` / `.ini`（以及 `.ini` 引用的 `base.yml`）放进去。
 2. 通过 `- ./configs:/app/configs:ro` 挂载到容器 `/app/configs`（环境变量 `CONFIG_DIR=/app/configs`）。
-3. 读取优先级与热更新：按 `CONFIG_DIR` 目录顺序查找（**不进内存 TTL 缓存，改完即生效，无需重启容器**），未命中时回退镜像内置模板目录（`/app/packages/app/configs`）。因此把同名文件（如 `mihomo-universal.yaml`）放到宿主机 `./configs/` 即可无痛覆盖内置模板，且升级容器镜像追更上游时不会丢失宿主机定制文件；现已内置 3 套即开即用模板：
+3. 读取优先级与热更新：按 `CONFIG_DIR` 目录顺序查找（**不进内存 TTL 缓存，改完即生效，无需重启容器**），未命中时回退镜像内置模板目录（`/app/packages/app/configs`）。因此把同名文件（如 `mihomo-universal.yaml`）放到宿主机 `./configs/` 即可无痛覆盖内置模板，且升级容器镜像追更上游时不会丢失宿主机定制文件；现已内置 2 套即开即用通用模板：
    - `local://mihomo-universal.yaml`：**Mihomo 全平台通用模板**（TUN + Fake-IP + `.mrs` 规则集 + `sniffer` + Google Play 代理 + 国内/局域网直连，无 GitHub 代理与个人规则）。
    - `local://singbox-universal.json`：**sing-box 1.14 通用模板**（TUN + Fake-IP + `.srs` 规则集 + `http_clients` + Google Play 代理 + 国内/局域网直连，无 GitHub 代理与废弃 `block` outbound）。
-   - `local://default.yaml`：极简通用双分组模板。
 4. 引用方式：
-   - 在请求参数或 `sub-web` 「远程配置」框直接填 `config=local://split.yaml`（或 `local://split.ini`）。
+   - 在请求参数或 `sub-web` 「远程配置」框直接填 `config=local://mihomo-universal.yaml`（或 `local://singbox-universal.json`）。
    - 若 `.ini` 内需要引用本地基础模板，写 `clash_rule_base=local://base.yml` 即可。
 
 ### 3. 环境变量说明
@@ -63,7 +63,7 @@ services:
 | :--- | :--- | :--- |
 | `PORT` | `3000` | HTTP 监听端口 |
 | `CONFIG_DIR` | `/app/packages/app/configs` | 本地模板搜索目录，多个路径可用 `:` 分隔；未命中时回退镜像内置的 `packages/app/configs` |
-| `DEFAULT_CONFIG` | 空 | 请求未传 `config` 参数且非 `list=true` 时的默认模板（例如 `local://default.yaml` 或 `https://...`） |
+| `DEFAULT_CONFIG` | 空 | 请求未传 `config` 参数且非 `list=true` 时的默认模板（例如 `local://mihomo-universal.yaml` 或 `https://...`） |
 | `ALLOW_ABSOLUTE_CONFIG_PATH` | `false` | 设为 `true` 时允许通过 `config=/abs/path/...` 读取绝对路径（默认仅限 `CONFIG_DIR` 内的 `local://` 安全路径） |
 
 ---
@@ -116,7 +116,34 @@ services:
 
 ---
 
-## 四、精简自定义 YAML / JSON 模板写法
+## 四、协议与订阅转换能力边界（能转什么 / 不能转什么）
+
+### 1. 支持的输入源（可混合多条 `|` 合并）
+
+支持在 `url=` 中传入远程 HTTP/HTTPS 订阅链接、多条订阅拼接（`urlA|urlB`）、或直接粘贴单节点 URI 混合文本：
+
+- **通用订阅编码**：标准 Base64 / URL-safe Base64 / 无 `=` 填充 Base64、`ssd://`
+- **单节点分享链接（URI）**：`ss://`、`ssr://`、`vmess://`、`vless://`、`trojan://`、`hysteria://`、`hysteria2://`（`hy2://`）、`tuic://`、`anytls://`、`wireguard://`（`wg://`）、`mieru://`、`socks://`（`socks5://`）、`http://` / `https://`
+- **客户端配置文件作为输入（可互相转换）**：
+  - **Clash / Mihomo YAML**（包含 `proxies:` 段）
+  - **Surge 配置**（包含 `[Proxy]` 段，含 `snell`、`direct`、`external` 等）
+  - **Loon 配置**（单行节点定义）
+  - **Quantumult X 配置**（包含 `[server_local]` 段）
+
+### 2. 协议互转与输出能力
+
+- **订阅链接转换**：可以把机场下发的任意上述订阅格式（例如 Base64 V2Ray 订阅、Clash YAML 订阅、Surge 订阅等）互相转换成目标客户端订阅（如 Mihomo、sing-box 1.14、Surge、Loon、QX、Stash、Shadowrocket、Surfboard、Egern、V2Ray、URI、JSON），并透传 `Subscription-Userinfo` 流量与到期信息。
+- **重要边界（并非所有协议都能 100% 无损互转）**：转换是否保留节点取决于**目标客户端内核支持范围**：
+  - **支持最全的目标**：`mihomo`、`singbox`、`Loon`、`Shadowrocket`、`Egern`（覆盖 VLESS Reality、Hysteria2、TUIC v5、AnyTLS、WireGuard 等现代协议）。
+  - **传统 `clash` 目标会主动过滤新协议**：选择 `clash`（旧版 Clash 内核）会丢弃 VLESS Reality / Vision `flow`、Hysteria / Hysteria2、TUIC、AnyTLS、Snell v4+ 与 SS-2022 节点；需要这些协议请务必选 `mihomo`。
+  - **客户端特有差异会被跳过**：各目标生成器会自动跳过本客户端不支持的组合（例如 `sing-box` 不支持 `trusttunnel` / `masque` 或 ShadowTLS 与 Reality 串联；`Surge` / `Surfboard` / `QX` 各自不支持的协议或传输层会被跳过）。
+- **目前不支持的输入格式**：
+  - **sing-box 完整 JSON 配置（`{ "outbounds": [...] }`）暂不支持直接作为“源订阅输入”**反向转换成 Clash / Surge（Sub-Store 预处理器当前仅识别 URI / Base64 / Clash YAML / Surge / Loon / QX / SSD）。
+  - 上游返回 HTML 验证页（Cloudflare 盾等）或非标准加密私有 JSON 时无法解析（此时 `X-Sub-Parsed-Count` 为 `0`）。
+
+---
+
+## 五、精简自定义 YAML / JSON 模板写法
 
 除继续兼容现有 `.ini`（如 `ACL4SSR`、`split.ini`）外，推荐新规则直接写成更清晰的 YAML 或 JSON 模板。
 
@@ -212,7 +239,7 @@ rulesets:
 
 ---
 
-## 五、常用验证与运维命令
+## 六、常用验证与运维命令
 
 ```bash
 # 1. 本地查看版本与健康状态
@@ -220,7 +247,7 @@ curl http://127.0.0.1:3000/version
 curl http://127.0.0.1:3000/health
 
 # 2. 使用镜像内置模板测试 Mihomo 转换，并查看诊断计数响应头
-curl -i "http://127.0.0.1:3000/sub?target=mihomo&config=local://default.yaml&url=https%3A%2F%2Fexample.com%2Fsub"
+curl -i "http://127.0.0.1:3000/sub?target=mihomo&config=local://mihomo-universal.yaml&url=https%3A%2F%2Fexample.com%2Fsub"
 
 # 3. 排查空节点（查看 X-Sub-Parsed-Count / X-Sub-Filtered-Count / X-Sub-Produced-Count）
 curl -sI "http://127.0.0.1:3000/sub?target=mihomo&list=true&url=https%3A%2F%2Fexample.com%2Fsub"
