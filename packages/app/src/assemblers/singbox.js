@@ -1,5 +1,6 @@
 import { loadTextResource } from '../fetcher.js'
 import { resolveGroupMembers } from '../group-builder.js'
+import { normalizeServerHost } from '../node-pipeline.js'
 import { buildProviderName, loadRemoteRulesetEntries } from '../ruleset-engine.js'
 import { parseJson5, parseYaml } from '../yaml.js'
 
@@ -153,6 +154,16 @@ export async function assembleSingboxConfig({
   const proxyTags = []
 
   for (const item of items) {
+    if (typeof item.server === 'string') {
+      item.server = normalizeServerHost(item.server)
+    }
+    if (Array.isArray(item.peers)) {
+      for (const peer of item.peers) {
+        if (peer && typeof peer.address === 'string') {
+          peer.address = normalizeServerHost(peer.address)
+        }
+      }
+    }
     if (['wireguard', 'tailscale'].includes(item.type)) {
       proxyEndpoints.push(item)
     } else {

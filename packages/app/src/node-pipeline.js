@@ -93,6 +93,16 @@ export function compileRegex(pattern, defaultFlags = '') {
   }
 }
 
+export function normalizeServerHost(host) {
+  if (typeof host !== 'string') return host
+  const trimmed = host.trim()
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const inner = trimmed.slice(1, -1).trim()
+    if (inner.includes(':')) return inner
+  }
+  return trimmed
+}
+
 export function extractNodeOverrides(query = {}) {
   const opts = {}
   if (typeof query.udp === 'boolean') opts.udp = query.udp
@@ -285,6 +295,7 @@ export function processProxies(proxyList, queryOpts = {}, profileConfig = null) 
       const nextProxy = {
         ...proxy,
         ...nodeOverrides,
+        server: normalizeServerHost(proxy.server),
         name: nextName,
       }
       if (typeof supportMlkem768 === 'boolean' && proxy['reality-opts'] && typeof proxy['reality-opts'] === 'object') {

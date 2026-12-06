@@ -1,5 +1,6 @@
 import { loadTextResource } from '../fetcher.js'
 import { resolveGroupMembers } from '../group-builder.js'
+import { normalizeServerHost } from '../node-pipeline.js'
 import {
   attachGroupToRule,
   buildProviderName,
@@ -58,7 +59,9 @@ function stripInternalFields(value) {
     const cleaned = {}
     for (const [k, v] of Object.entries(value)) {
       if (v == null || /^_/i.test(k)) continue
-      cleaned[k] = stripInternalFields(v)
+      cleaned[k] = k === 'server' && typeof v === 'string'
+        ? normalizeServerHost(v)
+        : stripInternalFields(v)
     }
     return cleaned
   }
