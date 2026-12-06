@@ -51,8 +51,8 @@ services:
 1. 在宿主机创建目录 `./configs`，把自定义的 `.yaml` / `.json` / `.ini`（以及 `.ini` 引用的 `base.yml`）放进去。
 2. 通过 `- ./configs:/app/configs:ro` 挂载到容器 `/app/configs`（环境变量 `CONFIG_DIR=/app/configs`）。
 3. 读取优先级与热更新：按 `CONFIG_DIR` 目录顺序查找（**不进内存 TTL 缓存，改完即生效，无需重启容器**），未命中时回退镜像内置模板目录（`/app/packages/app/configs`）。因此把同名文件（如 `mihomo-universal.yaml`）放到宿主机 `./configs/` 即可无痛覆盖内置模板，且升级容器镜像追更上游时不会丢失宿主机定制文件；现已内置 2 套即开即用通用模板：
-   - `local://mihomo-universal.yaml`：**Mihomo 全平台通用模板**（TUN + Fake-IP + `.mrs` 规则集 + `sniffer` + Google Play 代理 + 国内/局域网直连，默认对所有 REALITY 节点开启 `support-x25519mlkem768: true`，无 GitHub 代理与个人规则）。
-   - `local://singbox-universal.json`：**sing-box 1.14 通用模板**（TUN + Fake-IP + `.srs` 规则集 + `http_clients` + Google Play 代理 + 国内/局域网直连，无 GitHub 代理与废弃 `block` outbound）。
+   - `local://mihomo-universal.yaml`：**Mihomo 全平台通用模板**（TUN + Fake-IP + `.mrs` 规则集 + `sniffer` + Google Play 代理 + 国内/局域网直连，仅保留 `节点选择` 与 `自动选择` 两个无 Emoji 策略组，默认关闭并清理国旗 Emoji，并对所有 REALITY 节点开启 `support-x25519mlkem768: true`，无 GitHub 代理与个人规则）。
+   - `local://singbox-universal.json`：**sing-box 1.14 通用模板**（TUN + Fake-IP + `.srs` 规则集 + `http_clients` + Google Play 代理 + 国内/局域网直连，仅保留 `节点选择` 与 `自动选择` 两个无 Emoji 策略组，默认关闭并清理国旗 Emoji，无 GitHub 代理与废弃 `block` outbound）。
 4. 引用方式：
    - 在请求参数或 `sub-web` 「远程配置」框直接填 `config=local://mihomo-universal.yaml`（或 `local://singbox-universal.json`）。
    - 若 `.ini` 内需要引用本地基础模板，写 `clash_rule_base=local://base.yml` 即可。
@@ -101,7 +101,7 @@ services:
 - `config`：远程配置 URL（`.ini` / `.yaml` / `.json`）或本地挂载文件名（`local://split.yaml`）。
 - `include` / `exclude`：节点名正则过滤（多个规则用 `` ` `` 分隔，支持 `(?i)` 忽略大小写）。
 - `rename`：重命名规则 `匹配正则@替换内容`（多个用 `` ` `` 分隔）。
-- `emoji`：`true` / `false`，是否自动添加地区国旗 Emoji。
+- `emoji`：`true` / `false`，是否自动添加地区国旗 Emoji（内置通用模板默认设为 `false` 且会自动剥离上游节点名中的国旗 Emoji）。
 - `append_type`：`true` / `false`，在节点名前附加 `[VLESS]` / `[Hysteria2]` 等协议标签。
 - `sort`：`true` / `false`，按节点名称排序。
 - `fdn`：`true` / `false`，过滤无效端口/空主机节点。
@@ -162,7 +162,7 @@ base:
     # clash: https://example.com/base.yml
 
 options:
-  emoji: true
+  emoji: false
   udp: true
   scv: true
   # 可选：为所有 REALITY 节点开启 Mihomo 的 X25519MLKEM768（注入到每个节点的 reality-opts 下）
@@ -174,13 +174,13 @@ options:
       replace: "HK"
 
 groups:
-  - name: 🚀 节点选择
+  - name: 节点选择
     type: select
     proxies:
-      - ♻️ 自动选择
+      - 自动选择
       - DIRECT
     filter: ".*"
-  - name: ♻️ 自动选择
+  - name: 自动选择
     type: url-test
     filter: ".*"
     url: http://www.gstatic.com/generate_204
@@ -194,7 +194,7 @@ rulesets:
     interval: 86400
   - group: DIRECT
     rule: GEOIP,LAN,no-resolve
-  - group: 🚀 节点选择
+  - group: 节点选择
     type: domain
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.yaml
   - group: DIRECT
@@ -203,7 +203,7 @@ rulesets:
   - group: DIRECT
     type: ipcidr
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
-  - group: 🚀 节点选择
+  - group: 节点选择
     type: final
 ```
 

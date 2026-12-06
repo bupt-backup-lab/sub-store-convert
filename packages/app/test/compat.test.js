@@ -360,7 +360,7 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
   }
 
   const mihomoRes = await convertSubscription(
-    { target: 'mihomo', config: 'local://mihomo-universal.yaml', url: 'HK 1,1.1.1.1,443' },
+    { target: 'mihomo', config: 'local://mihomo-universal.yaml', url: '🇭🇰 HK 1,1.1.1.1,443' },
     { core: mockCore }
   )
   const mihomoDoc = parseYaml(mihomoRes.content)
@@ -368,22 +368,27 @@ test('built-in local://mihomo-universal.yaml and local://singbox-universal.json 
   assert.equal(mihomoDoc.tun.stack, 'mixed')
   assert.equal(mihomoDoc.dns['enhanced-mode'], 'fake-ip')
   assert.ok(mihomoDoc['rule-providers'].google.url.startsWith('https://raw.githubusercontent.com/'))
-  assert.equal(mihomoDoc['proxy-groups'][0].name, '🚀 节点选择')
-  assert.ok(mihomoDoc.rules.includes('RULE-SET,google,🚀 节点选择'))
-  assert.ok(mihomoDoc.rules.includes('RULE-SET,cn_domain,🎯 全球直连'))
+  assert.equal(mihomoDoc['proxy-groups'].length, 2)
+  assert.equal(mihomoDoc['proxy-groups'][0].name, '节点选择')
+  assert.equal(mihomoDoc['proxy-groups'][1].name, '自动选择')
+  assert.ok(mihomoDoc.rules.includes('RULE-SET,google,节点选择'))
+  assert.ok(mihomoDoc.rules.includes('RULE-SET,cn_domain,DIRECT'))
+  assert.ok(mihomoDoc.rules.includes('MATCH,节点选择'))
+  assert.equal(mihomoDoc.proxies[0].name, 'HK 1')
   assert.equal(mihomoDoc.proxies[0]['reality-opts']['support-x25519mlkem768'], true)
   assert.equal(mihomoDoc.proxies[0]._h2, undefined)
   assert.equal(mihomoDoc.proxies[0]['reality-opts']._spider, undefined)
 
   const sbRes = await convertSubscription(
-    { target: 'singbox', config: 'local://singbox-universal.json', url: 'HK 1,1.1.1.1,443' },
+    { target: 'singbox', config: 'local://singbox-universal.json', url: '🇭🇰 HK 1,1.1.1.1,443' },
     { core: mockCore }
   )
   const sbDoc = JSON.parse(sbRes.content)
   assert.equal(sbDoc.route.default_http_client, 'direct-http')
-  assert.equal(sbDoc.route.final, 'proxy')
-  assert.ok(sbDoc.http_clients.some(c => c.tag === 'proxy-http' && c.detour === 'proxy'))
+  assert.equal(sbDoc.route.final, '节点选择')
+  assert.ok(sbDoc.http_clients.some(c => c.tag === 'proxy-http' && c.detour === '节点选择'))
   assert.ok(sbDoc.route.rule_set.some(rs => rs.tag === 'google-play' && rs.url.startsWith('https://raw.githubusercontent.com/')))
-  assert.ok(sbDoc.outbounds.some(o => o.type === 'selector' && o.tag === 'proxy' && o.outbounds.includes('🇭🇰 HK 1')))
+  assert.ok(sbDoc.outbounds.some(o => o.type === 'selector' && o.tag === '节点选择' && o.outbounds.includes('HK 1') && !o.outbounds.includes('🇭🇰 HK 1')))
+  assert.ok(sbDoc.outbounds.some(o => o.type === 'urltest' && o.tag === '自动选择'))
   assert.equal(sbDoc.outbounds.some(o => o.type === 'block'), false)
 })

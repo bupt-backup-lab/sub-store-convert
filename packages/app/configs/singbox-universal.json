@@ -1,18 +1,18 @@
 {
   "name": "sing-box 1.14 通用模板（TUN + Fake-IP + SRS）",
   "options": {
-    "emoji": true,
+    "emoji": false,
     "udp": true
   },
   "groups": [
     {
-      "name": "proxy",
+      "name": "节点选择",
       "type": "select",
-      "proxies": ["auto", "direct"],
+      "proxies": ["自动选择", "direct"],
       "filter": ".*"
     },
     {
-      "name": "auto",
+      "name": "自动选择",
       "type": "url-test",
       "filter": ".*",
       "url": "https://www.gstatic.com/generate_204",
@@ -63,7 +63,7 @@
             "tag": "google",
             "type": "https",
             "server": "8.8.8.8",
-            "detour": "proxy"
+            "detour": "节点选择"
           },
           {
             "tag": "ali",
@@ -132,7 +132,7 @@
         },
         {
           "tag": "proxy-http",
-          "detour": "proxy"
+          "detour": "节点选择"
         }
       ],
       "outbounds": [
@@ -178,7 +178,7 @@
           {
             "clash_mode": "Global",
             "action": "route",
-            "outbound": "proxy"
+            "outbound": "节点选择"
           },
           {
             "clash_mode": "Direct",
@@ -192,7 +192,7 @@
               "google-play-cn"
             ],
             "action": "route",
-            "outbound": "proxy"
+            "outbound": "节点选择"
           },
           {
             "rule_set": [
@@ -207,7 +207,7 @@
               "proxy_domain"
             ],
             "action": "route",
-            "outbound": "proxy"
+            "outbound": "节点选择"
           },
           {
             "action": "resolve"
@@ -264,7 +264,7 @@
             "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo-lite/geosite/cn.srs"
           }
         ],
-        "final": "proxy",
+        "final": "节点选择",
         "auto_detect_interface": true
       },
       "experimental": {

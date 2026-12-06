@@ -1,34 +1,23 @@
 name: Mihomo 通用模板（TUN + Fake-IP + MRS）
 
 options:
-  emoji: true
+  emoji: false
   udp: true
   support-x25519mlkem768: true
 
 groups:
-  - name: 🚀 节点选择
+  - name: 节点选择
     type: select
     proxies:
-      - ♻️ 自动选择
+      - 自动选择
       - DIRECT
     filter: ".*"
-  - name: ♻️ 自动选择
+  - name: 自动选择
     type: url-test
     filter: ".*"
     url: https://www.gstatic.com/generate_204
     interval: 300
     tolerance: 50
-  - name: 🎯 全球直连
-    type: select
-    proxies:
-      - DIRECT
-      - 🚀 节点选择
-  - name: 🐟 漏网之鱼
-    type: select
-    proxies:
-      - 🚀 节点选择
-      - ♻️ 自动选择
-      - DIRECT
 
 base:
   clash:
@@ -186,9 +175,9 @@ base:
       - DOMAIN,doh.pub,DIRECT
       - RULE-SET,private_domain,DIRECT
       - RULE-SET,private_ip,DIRECT,no-resolve
-      - RULE-SET,google,🚀 节点选择
-      - RULE-SET,google_cn,🚀 节点选择
-      - RULE-SET,cn_domain,🎯 全球直连
-      - RULE-SET,geolocation-!cn,🚀 节点选择
-      - RULE-SET,cn_ip,🎯 全球直连
-      - MATCH,🐟 漏网之鱼
+      - RULE-SET,google,节点选择
+      - RULE-SET,google_cn,节点选择
+      - RULE-SET,cn_domain,DIRECT
+      - RULE-SET,geolocation-!cn,节点选择
+      - RULE-SET,cn_ip,DIRECT
+      - MATCH,节点选择

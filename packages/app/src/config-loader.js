@@ -359,7 +359,7 @@ export function parseStructuredTemplate(doc, format = 'yaml') {
       rename: opts.rename || [],
       emojiRules,
       add_emoji: typeof opts.emoji === 'boolean' ? opts.emoji : opts.add_emoji,
-      remove_old_emoji: opts.remove_old_emoji,
+      remove_old_emoji: typeof opts.remove_old_emoji === 'boolean' ? opts.remove_old_emoji : (opts.emoji === false ? true : undefined),
       udp: opts.udp,
       tfo: opts.tfo,
       scv: opts.scv,
