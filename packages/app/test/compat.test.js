@@ -178,7 +178,7 @@ overwrite_original_rules=true
   assert.equal(expandedDoc.rules.at(-1), 'MATCH,🚀 节点选择')
 })
 
-test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_set, and sing-box 1.12+ route/dns', async () => {
+test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_set, and sing-box 1.14 route/dns/http_clients', async () => {
   const producer = {
     produce: () => [
       { type: 'vless', tag: 'HK 1', server: '1.1.1.1', server_port: 443 },
@@ -206,6 +206,8 @@ test('assembleSingboxConfig handles outbounds, wireguard endpoints, .srs rule_se
   const doc = JSON.parse(res.content)
   assert.equal(doc.dns.servers[0].type, 'https')
   assert.equal(doc.route.default_domain_resolver, 'dns_direct')
+  assert.equal(doc.route.default_http_client, 'default_http')
+  assert.equal(doc.http_clients[0].tag, 'default_http')
   assert.equal(doc.endpoints.length, 1)
   assert.equal(doc.endpoints[0].tag, 'WG 1')
   assert.ok(doc.outbounds.some(o => o.type === 'selector' && o.tag === 'PROXY' && o.outbounds.includes('WG 1')))

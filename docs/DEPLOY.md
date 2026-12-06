@@ -8,8 +8,9 @@
 
 1. **替代 `subconverter` 的核心能力**
    - 保留 Sub-Store 原生强项（当前核心同步自 Sub-Store `2.44.40`）：支持 VLESS Reality、Hysteria2、TUIC v5、AnyTLS、ShadowTLS、WireGuard、Tailscale、Naive 等现代协议。
-   - 支持主流客户端完整配置组装：**Mihomo (Clash.Meta) / Clash / Stash / sing-box（1.12+ 规范） / Surge / Loon / QuantumultX / Shadowrocket / Surfboard / Egern**，以及纯节点导出（`v2ray` / `uri` / `json` / `list=true`）。
-   - **sing-box 1.12+ 规范对齐**：内置默认模板采用新版类型化 `dns.servers`（`type: "https"` / `type: "udp"`）与 `route.default_domain_resolver`（不使用已废弃的 `outbound: "any"` 与 legacy `address:`）；自动将 `wireguard`/`tailscale` 拆入 `endpoints`，支持 `.srs` 远程 `rule_set` 与路由动作（`sniff`、`hijack-dns`、`reject`）。
+   - 支持主流客户端完整配置组装：**Mihomo (Clash.Meta) / Clash / Stash / sing-box（1.14 规范） / Surge / Loon / QuantumultX / Shadowrocket / Surfboard / Egern**，以及纯节点导出（`v2ray` / `uri` / `json` / `list=true`）。
+   - **sing-box 1.14 规范对齐**：内置默认模板采用新版类型化 `dns.servers`（`type: "https"` / `type: "udp"`）与 `route.default_domain_resolver`（不使用已废弃的 `outbound: "any"` 与 legacy `address:`）；自动将 `wireguard`/`tailscale` 拆入 `endpoints`，支持 `.srs` 远程 `rule_set`（自动生成 1.14 的顶层 `http_clients` 与 `route.default_http_client`）以及路由动作（`sniff`、`hijack-dns`、`reject`）。
+   - **节点层全量复用 Sub-Store**：sing-box 的节点/outbound/endpoint 转换 100% 由 Sub-Store 的 `singbox_Producer` 完成（因 Sub-Store 本身只产出 `{ outbounds, endpoints }` 节点，不包含 `dns`/`inbounds`/`route`/策略组，所以由编排层补齐模板、策略组与路由规则）。
    - **双配置引擎**：同时兼容传统 `subconverter` **`.ini` 远程配置**（如 `ACL4SSR`、`split.ini`）以及更简洁的 **自定义 `.yaml` / `.json` 模板**。
    - 支持节点过滤（`include` / `exclude`，兼容 `` ` `` 分隔与 PCRE `(?i)` 标志）、`rename`、`emoji`、`append_type`、`sort`、`fdn`、重名去重、自动剥离 UTF-8 BOM，以及透传上游 `Subscription-Userinfo`、`Profile-Update-Interval`、`Content-Disposition` 响应头。
    - 内置 `/version`、`HEAD /sub`、`/health` 接口、远端配置/规则集 TTL 内存缓存，以及 `X-Sub-Parsed-Count` / `X-Sub-Filtered-Count` / `X-Sub-Produced-Count` 诊断响应头。

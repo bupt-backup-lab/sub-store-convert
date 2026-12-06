@@ -289,6 +289,15 @@ export async function assembleSingboxConfig({
 
   if (ruleSets.length > 0) {
     route.rule_set = ruleSets
+    if (!Array.isArray(baseDoc.http_clients) && !route.default_http_client) {
+      baseDoc.http_clients = [
+        {
+          tag: 'default_http',
+          detour: finalOutbound !== 'block' ? finalOutbound : 'direct',
+        },
+      ]
+      route.default_http_client = 'default_http'
+    }
   }
   route.final = finalOutbound
 
